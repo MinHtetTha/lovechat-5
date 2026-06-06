@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Private Space 💖</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #ffe6e6; display: flex; flex-direction: column; height: 100vh; -webkit-user-select: none; user-select: none; }
+        
+        .header { background-color: #ff6b81; color: white; padding: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        .chat-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 75%; padding: 10px 15px; border-radius: 15px; font-size: 15px; word-wrap: break-word; position: relative; display: flex; flex-direction: column; cursor: pointer; -webkit-touch-callout: none; }
+        
+        .me { background-color: #ff6b81; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .lover { background-color: white; color: #333; align-self: flex-start; border-bottom-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .sender-name { font-size: 10px; margin-bottom: 3px; display: block; opacity: 0.8; }
+        .msg-time { font-size: 9px; align-self: flex-end; margin-top: 4px; opacity: 0.7; }
+
+        .input-area { background-color: white; padding: 10px; display: flex; gap: 10px; border-top: 1px solid #ddd; padding-bottom: 25px; }
+        .input-area input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 25px; outline: none; font-size: 14px; }
+        .input-area button { background-color: #ff6b81; color: white; border: none; padding: 0 20px; border-radius: 25px; cursor: pointer; font-weight: bold; }
+        
+        .user-selector { background: #fff5f5; padding: 8px; text-align: center; font-size: 12px; border-bottom: 1px solid #ffd1d1; }
+        .user-selector select { padding: 5px 10px; border-radius: 5px; border: 1px solid #ff6b81; outline: none; font-weight: bold; background: white; color: #ff6b81; }
+    </style>
+</head>
+<body>
+
+    <div class="header">💖 Our Love Space 💖</div>
+    
+    <div class="user-selector">
+        <select id="userSelect">
+            <option value="Ko">Ko</option>
+            <option value="a chit">a chit</option>
+        </select>
+    </div>
+
+    <div class="chat-container" id="chatContainer"></div>
+
+    <div class="input-area">
+        <input type="text" id="msgInput" placeholder="စာလေး ရိုက်လိုက်ပါ..." autocomplete="off">
+        <button id="sendBtn">ပို့မယ်</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js";
+        import { getDatabase, ref, push, onChildAdded, onChildRemoved, off, remove } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB4VwmT6Df24RmlO1kj38VTIWLky5jdmbs",
+            authDomain: "my-love-space.firebaseapp.com",
+            databaseURL: "https://my-love-space-default-rtdb.firebaseio.com", 
+            projectId: "my-love-space",
+            storageBucket: "my-love-space.firebasestorage.app",
+            messagingSenderId: "340665382314",
+            appId: "1:340665382314:web:3954fe8b0d5ed73231e7d3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const messagesRef = ref(db, 'chats');
+
+        const chatContainer = document.getElementById('chatContainer');
+        const msgInput = document.getElementById('msgInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const userSelect = document.getElementById('userSelect');
+
+        if(localStorage.getItem('chat_user_new')) {
+            userSelect.value = localStorage.getItem('chat_user_new');
+        }
+
+        // စာပို့စနစ်
+        function sendMessage() {
+            const text = msgInput.value.trim();
+            const sender = userSelect.value;
+
+            if (text !== "") {
+                const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                push(messagesRef, {
+                    sender: sender,
+                    text: text,
+                    time: currentTime,
+                    timestamp: Date.now()
+                });
+                msgInput.value = "";
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        msgInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // စာဖျက်စနစ်
+        window.deleteMessage = function(key) {
+            if(confirm("ဒီစာကို ဖျက်ချင်တာ သေချာသလား?")) {
+                const itemRef = ref(db, 'chats/' + key);
+                remove(itemRef);
+            }
+        }
+
+        // စာတုံးကို ဖိထားလျှင် (Long Press) ဖျက်ခိုင်းသည့်စနစ်
+        function addLongPressListener(element, key, sender) {
+            let pressTimer;
+
+            const startPress = () => {
+                pressTimer = setTimeout(() => {
+                    const currentUser = userSelect.value;
+                    if (sender === currentUser) {
+                        deleteMessage(key);
+                    }
+                }, 800); 
+            };
+
+            const endPress = () => { clearTimeout(pressTimer); };
+
+            element.addEventListener('touchstart', startPress);
+            element.addEventListener('touchend', endPress);
+            element.addEventListener('mousedown', startPress);
+            element.addEventListener('mouseup', endPress);
+            element.addEventListener('mouseleave', endPress);
+        }
+
+        // မျက်နှာပြင်ပေါ် စာသားပြသပေးသည့်စနစ်
+        function handleIncomingMessage(snapshot) {
+            const data = snapshot.val();
+            const key = snapshot.key;
+            const currentUser = userSelect.value;
+            
+            if (document.getElementById(key)) return;
+
+            const msgDiv = document.createElement('div');
+            msgDiv.id = key;
+            msgDiv.classList.add('message');
+            
+            if (data.sender === currentUser) {
+                msgDiv.classList.add('me');
+            } else {
+                msgDiv.classList.add('lover');
+            }
+
+            const displayTime = data.time ? data.time : "";
+            msgDiv.innerHTML = `
+                <span class="sender-name">${data.sender}</span>
+                <span>${data.text}</span>
+                <span class="msg-time">${displayTime}</span>
+            `;
+
+            addLongPressListener(msgDiv, key, data.sender);
+            chatContainer.appendChild(msgDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // 🛠️ [အဓိကပြင်ဆင်ချက်] စာလုံးဝမပျောက်ဘဲ Realtime တန်းဖတ်ပေးမည့်စနစ်
+        function startListening() {
+            // အရင် Listener ဟောင်းကို အပြီးဆွဲပိတ်သည် (စာမထပ်စေရန်)
+            off(messagesRef);
+            
+            chatContainer.innerHTML = ''; 
+
+            // Firebase ထဲမှာရှိပြီးသား စာဟောင်းတွေရော၊ အသစ်တက်လာမယ့်စာတွေပါ အကုန်ဖတ်ပေးမည့် စနစ်မှန်
+            onChildAdded(messagesRef, handleIncomingMessage);
+            
+            // တစ်ဖက်ဖုန်းက ဖျက်လိုက်ရင် ကိုယ့်ဆီမှာပါ တန်းပျောက်စေမည့်စနစ်
+            onChildRemoved(messagesRef, (snapshot) => {
+                const deletedDiv = document.getElementById(snapshot.key);
+                if(deletedDiv) {
+                    deletedDiv.remove();
+                }
+            });
+        }
+
+        // စတင်မောင်းနှင်ခြင်း
+        startListening();
+
+        // နာမည်ပြောင်းရင်လည်း ဒေတာကို သန့်ရှင်းစွာ ပြန်ဖတ်ပေးမည်
+        userSelect.addEventListener('change', () => {
+            localStorage.setItem('chat_user_new', userSelect.value);
+            startListening();
+        });
+    </script>
+</body>
+</html>
